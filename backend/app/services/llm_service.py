@@ -19,13 +19,29 @@ client = Groq(
 def generate_llm_response(
     system_prompt: str,
     user_prompt: str,
+    conversation_history: list[dict] | None = None,
 ) -> str:
 
+    conversation_history = conversation_history or []
+
+    messages = [
+        {
+            "role": "system",
+            "content": system_prompt,
+        },
+        *conversation_history,
+        {
+            "role": "user",
+            "content": user_prompt,
+        },
+    ]
+
     logger.info(
-        "LLM request started | model=%s | system_prompt_chars=%s | user_prompt_chars=%s",
+        "LLM request started | model=%s | system_prompt_chars=%s | user_prompt_chars=%s | history_count=%s",
         settings.groq_model,
         len(system_prompt),
         len(user_prompt),
+        len(conversation_history),
     )
 
     start_time = time.perf_counter()
@@ -33,16 +49,7 @@ def generate_llm_response(
     try:
         response = client.chat.completions.create(
             model=settings.groq_model,
-            messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt,
-                },
-                {
-                    "role": "user",
-                    "content": user_prompt,
-                },
-            ],
+            messages=messages,
             temperature=0.2,
             max_completion_tokens=1024,
         )
@@ -80,16 +87,31 @@ def generate_llm_response(
         ) from None
 
 
-
 def generate_tool_call(
     system_prompt: str,
     user_prompt: str,
     tools: list[dict],
+    conversation_history: list[dict] | None = None,
 ):
+    conversation_history = conversation_history or []
+
+    messages = [
+        {
+            "role": "system",
+            "content": system_prompt,
+        },
+        *conversation_history,
+        {
+            "role": "user",
+            "content": user_prompt,
+        },
+    ]
+
     logger.info(
-        "LLM tool request started | model=%s | tool_count=%s",
+        "LLM tool request started | model=%s | tool_count=%s | history_count=%s",
         settings.groq_model,
         len(tools),
+        len(conversation_history),
     )
 
     start_time = time.perf_counter()
@@ -97,16 +119,7 @@ def generate_tool_call(
     try:
         response = client.chat.completions.create(
             model=settings.groq_model,
-            messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt,
-                },
-                {
-                    "role": "user",
-                    "content": user_prompt,
-                },
-            ],
+            messages=messages,
             tools=tools,
             tool_choice="auto",
             temperature=0.2,
@@ -141,4 +154,3 @@ def generate_tool_call(
         raise RuntimeError(
             "Failed to generate a tool call using Groq."
         ) from None
-

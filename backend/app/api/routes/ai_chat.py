@@ -147,6 +147,29 @@ def create_user_message(
     db.commit()
     db.refresh(user_message)
 
+    # Step 2.1: Retrieve the previous 10 messages from this conversation.
+    previous_messages = (
+        db.query(AIChatMessage)
+        .filter(
+            AIChatMessage.conversation_id == conversation_id,
+            AIChatMessage.id != user_message.id,
+        )
+        .order_by(AIChatMessage.id.desc())
+        .limit(10)
+        .all()
+    )
+
+    # Restore chronological order.
+    previous_messages.reverse()
+
+    conversation_history = [
+        {
+            "role": message.role,
+            "content": message.content,
+        }
+        for message in previous_messages
+    ]
+
     logger.info(
         "Employee message saved | message_id=%s | conversation_id=%s",
         user_message.id,
@@ -163,6 +186,7 @@ def create_user_message(
         agent_result = agent.invoke(
             {
                 "user_message": message_data.content,
+                "conversation_history": conversation_history,
                 "intent": "",
                 "response": "",
                 "sources": [],

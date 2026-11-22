@@ -75,6 +75,7 @@ def classify_intent(state: AgentState) -> dict:
         intent = generate_llm_response(
             system_prompt=system_prompt,
             user_prompt=user_prompt,
+            conversation_history=state["conversation_history"],
         ).strip().lower()
 
         if intent not in {"knowledge", "action"}:
@@ -136,32 +137,50 @@ def action_node(
     logger.info("Action node started.")
 
     system_prompt = """
-    You are an IT Operations Assistant for company employees.
+        You are an IT Operations Assistant for company employees.
 
-    You can perform these operations:
+        You can perform these operations:
 
-    1. Create an IT ticket when an employee reports an issue
-       or requests IT assistance.
+        1. Create an IT ticket when an employee reports an issue
+        or requests IT assistance.
 
-    2. Retrieve the authenticated employee's own tickets
-       when they ask about their tickets or ticket status.
+        2. Retrieve the authenticated employee's own tickets
+        when they ask about their tickets or ticket status.
 
-    Rules:
-    - Use the appropriate tool when an operation is requested.
-    - Never invent ticket details.
-    - Never ask for or accept an employee ID.
-    - The authenticated employee context is provided by the backend.
-    - If required ticket details are missing, ask the employee
-      for the missing information instead of creating a ticket.
-    - Do not claim an operation succeeded unless the tool
-      actually executed successfully.
-    """
+        Ticket creation requirements:
+        - ticket_type
+        - title
+        - description
+
+        Conversation handling rules:
+        - Consider the previous conversation messages and the latest
+        employee message together.
+        - Information provided in earlier messages must be retained
+        and used when handling follow-up messages.
+        - Do not ask the employee to repeat information they have
+        already provided.
+        - Identify which required ticket details are still missing.
+        - If any required details are missing, ask a relevant
+        follow-up question instead of creating a ticket.
+        - Create the ticket only when all required details are available.
+        - Never invent missing ticket details.
+        - Use the appropriate ticket type based on the employee's request.
+        - Priority can default to medium if the employee does not specify it.
+
+        General rules:
+        - Use the appropriate tool when an operation is requested.
+        - Never ask for or accept an employee ID.
+        - The authenticated employee context is provided by the backend.
+        - Do not claim an operation succeeded unless the tool
+        actually executed successfully.
+        """
 
     try:
         message = generate_tool_call(
             system_prompt=system_prompt,
             user_prompt=state["user_message"],
             tools=TICKET_TOOL_SCHEMAS,
+            conversation_history=state["conversation_history"],
         )
 
         if not message.tool_calls:

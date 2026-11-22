@@ -6,8 +6,10 @@ from sqlalchemy.orm import Session
 from backend.app.models.user import User
 
 
+
 class AgentState(TypedDict):
     user_message: str
+    conversation_history: list[dict]
     intent: str
     response: str
     sources: list[dict]
