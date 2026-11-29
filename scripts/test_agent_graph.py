@@ -60,6 +60,7 @@ try:
         initial_state = {
             "user_message": message,
             "conversation_history": [],
+            "conversation_summary": "",
             "intent": "",
             "response": "",
             "sources": [],

@@ -19,6 +19,7 @@ from backend.app.schemas.ai_chat import (
 )
 
 from backend.app.agents.graph import build_agent_graph
+from backend.app.services.memory_service import update_conversation_memory
 
 
 logger = logging.getLogger(__name__)
@@ -186,6 +187,7 @@ def create_user_message(
         agent_result = agent.invoke(
             {
                 "user_message": message_data.content,
+                "conversation_summary": conversation.summary or "",
                 "conversation_history": conversation_history,
                 "intent": "",
                 "response": "",
@@ -232,6 +234,21 @@ def create_user_message(
         assistant_message.id,
         conversation_id,
     )
+
+    # Step 4.1: Update conversation memory.
+    try:
+        update_conversation_memory(
+            db=db,
+            conversation_id=conversation_id,
+        )
+
+    except Exception:
+        db.rollback()
+
+        logger.exception(
+            "Conversation memory update failed | conversation_id=%s",
+            conversation_id,
+        )
 
     # Step 5: Return both messages and document sources.
     logger.info(

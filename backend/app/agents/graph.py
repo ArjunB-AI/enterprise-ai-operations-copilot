@@ -8,6 +8,7 @@ from backend.app.agents.nodes import (
     classify_intent,
     knowledge_node,
     action_node,
+    conversation_node
 )
 from backend.app.agents.routing import route_by_intent
 
@@ -29,6 +30,7 @@ def build_agent_graph():
         graph_builder.add_node("classify_intent", classify_intent)
         graph_builder.add_node("knowledge", knowledge_node)
         graph_builder.add_node("action", action_node)
+        graph_builder.add_node("conversation", conversation_node)
 
         logger.debug("Agent workflow nodes registered.")
 
@@ -42,12 +44,14 @@ def build_agent_graph():
             {
                 "knowledge": "knowledge",
                 "action": "action",
+                "conversation": "conversation",
             },
         )
 
         # Both paths finish the workflow.
         graph_builder.add_edge("knowledge", END)
         graph_builder.add_edge("action", END)
+        graph_builder.add_edge("conversation", END)
 
         logger.debug("Agent workflow edges configured.")
 

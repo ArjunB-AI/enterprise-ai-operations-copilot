@@ -24,6 +24,10 @@ def route_by_intent(state: AgentState) -> str:
         logger.info("Agent route selected | destination=action")
         return "action"
 
+    if intent == "conversation":
+        logger.info("Agent route selected | destination=conversation")
+        return "conversation"
+
     logger.error(
         "Agent routing failed | unsupported_intent=%s",
         intent,
