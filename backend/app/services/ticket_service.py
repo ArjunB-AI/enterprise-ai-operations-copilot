@@ -10,6 +10,7 @@ def create_ticket(
     db: Session,
     ticket_data: TicketCreate,
     current_user: User,
+    commit: bool = True,
 ) -> Ticket:
     """
     Create a ticket for the authenticated user.
@@ -26,13 +27,17 @@ def create_ticket(
 
     try:
         db.add(ticket)
-        db.commit()
-        db.refresh(ticket)
+        db.flush()
+
+        if commit:
+            db.commit()
+            db.refresh(ticket)
 
         return ticket
 
     except Exception:
-        db.rollback()
+        if commit:
+            db.rollback()
         raise
 
 
@@ -52,3 +57,28 @@ def get_my_tickets(
     )
 
     return tickets
+
+
+def get_ticket_by_id(
+    db: Session,
+    ticket_id: int,
+    current_user: User,
+) -> Ticket | None:
+    """
+    Retrieve a specific ticket belonging to the authenticated employee.
+
+    Returns None if the ticket does not exist or does not belong
+    to the authenticated employee.
+    """
+
+    ticket = (
+        db.query(Ticket)
+        .filter(
+            Ticket.id == ticket_id,
+            Ticket.created_by == current_user.id,
+        )
+        .first()
+    )
+
+    return ticket
+

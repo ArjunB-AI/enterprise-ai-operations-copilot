@@ -1,11 +1,10 @@
-
 import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from backend.app.api.dependencies import require_role
+from backend.app.api.dependencies import require_role, oauth2_scheme
 from backend.app.db.dependencies import get_db, get_vector_db
 from backend.app.models.ai_chat_message import AIChatMessage
 from backend.app.models.ai_conversation import AIConversation
@@ -101,6 +100,7 @@ def create_user_message(
     current_user: User = Depends(require_role("employee")),
     db: Session = Depends(get_db),
     vector_db: Session = Depends(get_vector_db),
+    token: str = Depends(oauth2_scheme),
 ):
     logger.info(
         "AI chat request started | conversation_id=%s | user_id=%s",
@@ -197,6 +197,8 @@ def create_user_message(
                 "db": db,
                 "vector_db": vector_db,
                 "current_user": current_user,
+                "mcp_access_token": token,
+                "conversation_id": conversation_id,
             },
         )
 
